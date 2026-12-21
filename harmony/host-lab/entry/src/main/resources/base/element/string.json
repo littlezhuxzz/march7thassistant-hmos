@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "March7thAssistant ArkWeb host lab"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "ArkWeb host lab with loopback HTTP API for the Python cloud controller"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "M7A Host Lab"
+    }
+  ]
+}

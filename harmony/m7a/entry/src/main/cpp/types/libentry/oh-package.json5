@@ -1,0 +1,6 @@
+{
+  "name": "libentry.so",
+  "types": "./index.d.ts",
+  "version": "0.1.0",
+  "description": "CPython embedding probe NAPI module"
+}

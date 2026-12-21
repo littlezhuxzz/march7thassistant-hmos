@@ -1,0 +1,34 @@
+# Upstream checkout (has its own .git)
+/repo/
+
+# Local build/staging/runtime outputs
+/poc/
+/dist/
+/userdata/
+/harmony/m7a/dist/
+/harmony/host-lab/dist/
+/harmony/m7a/entry/build/
+/harmony/m7a/entry/libs/
+/harmony/m7a/payload/
+/harmony/m7a/runtime-extra/
+**/oh_modules/
+**/.hvigor/
+**/.cxx/
+/harmony/m7a/.bitfun/
+/harmony/m7a/entry/src/main/ets/payloadmeta/PayloadMeta.ets
+
+# Local signing configs (contains local store/key passwords and cert paths; see *.example)
+/harmony/m7a/build-profile.json5
+/harmony/host-lab/build-profile.json5
+
+# Test artifacts / screenshots / logs (backed up outside repo)
+**/evidence/
+
+# Caches & build artifacts
+**/__pycache__/
+*.pyc
+*.pyo
+*.hap
+*.app
+*.ms
+.DS_Store
