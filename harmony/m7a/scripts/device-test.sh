@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 DEVICE=${HDC_TARGET:-127.0.0.1:45037}
 STAGE=${1:-stage_proof.py}
 WAIT=${2:-20}
-BUNDLE=com.hm.hsrguide
+BUNDLE=com.littlezhuxzz.march7thassistant
 FILES=/data/app/el2/100/base/$BUNDLE/haps/entry/files
 HAP=$HERE/entry/build/default/outputs/default/entry-default-signed.hap
 

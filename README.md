@@ -91,7 +91,7 @@
    ```bash
    cp harmony/m7a/build-profile.json5.example harmony/m7a/build-profile.json5
    ```
-   如需安装到其他设备或发布，请同步修改 `harmony/m7a/AppScope/app.json5` 中的 `bundleName`（当前开发包名为 `com.hm.hsrguide`）。
+   如需安装到其他设备或发布，请同步修改 `harmony/m7a/AppScope/app.json5` 中的 `bundleName`（当前包名为 `com.littlezhuxzz.march7thassistant`）。
 4. **内嵌 Python 3.12 运行时与 payload 叠加层**：
    - OHOS arm64-v8a 的 CPython 3.12 共享库与标准库，以及对应 wheel site 目录（脚本默认路径见 [build-payload.py](harmony/m7a/scripts/build-payload.py)，可通过环境变量 `PY312_STDLIB`、`HARMONYBREW`、`LLVM_READELF` 覆盖）。
    - `harmony/m7a/runtime-extra/`：包含待打包进 HAP 的 `app/repo`（上游模块/任务/素材）与 `app/harmony/python-bridge`（脚本会自动同步最新 `harmony/python-bridge/m7a_bridge/`）。
@@ -114,7 +114,7 @@ python3 scripts/verify-hap.py
 
 # 4) 安装到设备并启动
 hdc -t <hdc-target> install -r entry/build/default/outputs/default/entry-default-signed.hap
-hdc -t <hdc-target> shell aa start -a EntryAbility -b com.hm.hsrguide
+hdc -t <hdc-target> shell aa start -a EntryAbility -b com.littlezhuxzz.march7thassistant
 ```
 
 ### 3. 运行 Python 适配层单测

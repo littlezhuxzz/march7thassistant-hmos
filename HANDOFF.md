@@ -42,12 +42,12 @@
 |---|---|
 | 设备 | HUAWEI MatePad Edge，型号 QXS-W10，HarmonyOS 7.0.0.130 / API 26，aarch64，3120×2080 |
 | hdc | `/storage/Users/currentUser/.harmonybrew/bin/hdc -t 127.0.0.1:45037`（无线调试回环地址；如失联需重新 `hdc tconn`） |
-| App | 应用名「三月七小助手」，**当前调试包名 `com.hm.hsrguide`**，已安装在这台平板 |
-| 可交付 HAP | `dist/m7a-2.0.0-dev-signed.hap`（= `harmony/m7a/dist/m7a-2.0.0-dev-signed.hap`），`244,306,629` 字节（约 233 MiB / 244.3 MB），sha256 `7ca4e3271534257b9ee4077e577978333ceb4e62456191b20130f520579a0611` |
+| App | 应用名「三月七小助手」，**当前包名 `com.littlezhuxzz.march7thassistant`**（已重签构建安装到平板，旧包 `com.hm.hsrguide` 已卸载；包名变更后沙箱独立，首次使用需重新手动登录云·星穹铁道） |
+| 可交付 HAP | `dist/m7a-2.0.0-dev-signed.hap`（= `harmony/m7a/dist/m7a-2.0.0-dev-signed.hap`），`279,543,835` 字节（约 266.6 MiB / 279.5 MB），sha256 `ba45d8c5530fb19efeb1d910dc06ebcaa1c85dd2048310618116a9eb665b58bb` |
 | 正式工程 | `harmony/m7a/`（独立 App：ArkTS + NAPI + 内嵌运行时 + UI） |
 | 其他设备 | 截至 21:15 未连接手机；`com.dshremote.app` 探针已卸载；`com.hm.hsrguide`（最终 App）保留 |
 
-**当前 App 状态**：HAP 已安装；应用在后台时 17891/17892 端口不会响应，这是正常的（宿主服务随 App 生命周期启停）。用 `aa start -a EntryAbility -b com.hm.hsrguide` 唤起后，等 5–10 秒（冷启动约需解压/启动）再访问。最后确认的登录态是已登录大厅；最后的任务结果保存在内存/Python 中（重启后 `/status` 可能回到 idle）。
+**当前 App 状态**：HAP 已安装；应用在后台时 17891/17892 端口不会响应，这是正常的（宿主服务随 App 生命周期启停）。用 `aa start -a EntryAbility -b com.littlezhuxzz.march7thassistant` 唤起后，等 5–10 秒（冷启动约需解压/启动）再访问。最后确认的登录态是已登录大厅；最后的任务结果保存在内存/Python 中（重启后 `/status` 可能回到 idle）。
 
 ---
 
@@ -57,7 +57,7 @@
 
 ```bash
 HDC="/storage/Users/currentUser/.harmonybrew/bin/hdc -t 127.0.0.1:45037"
-$HDC shell 'aa start -a EntryAbility -b com.hm.hsrguide'
+$HDC shell 'aa start -a EntryAbility -b com.littlezhuxzz.march7thassistant'
 sleep 6
 
 # ArkWeb 宿主（17891，需要 token）
@@ -101,9 +101,9 @@ UI 操作路径：
 curl -sS 'http://127.0.0.1:17892/logs?since=0&tail=300'
 
 # App 沙箱文件（hdc shell 可读 alias 路径）
-# /data/app/el2/100/base/com.hm.hsrguide/haps/entry/files/{py-status.json,py-console.log,host.log,data/}
-$HDC shell 'tail -50 /data/app/el2/100/base/com.hm.hsrguide/haps/entry/files/py-console.log'
-$HDC shell 'ls -la /data/app/el2/100/base/com.hm.hsrguide/haps/entry/files/'
+# /data/app/el2/100/base/com.littlezhuxzz.march7thassistant/haps/entry/files/{py-status.json,py-console.log,host.log,data/}
+$HDC shell 'tail -50 /data/app/el2/100/base/com.littlezhuxzz.march7thassistant/haps/entry/files/py-console.log'
+$HDC shell 'ls -la /data/app/el2/100/base/com.littlezhuxzz.march7thassistant/haps/entry/files/'
 
 # 宿主接口文档与调试：/logs、/probe、/eval、/bridge、/capture（见 harmony/HOST-PROTOCOL.md）
 curl -sS -X POST -H 'X-M7A-Token: m7a-hostlab-dev-token-20261220' -H 'Content-Type: application/json' \
@@ -117,7 +117,7 @@ curl -sS -X POST -H 'X-M7A-Token: m7a-hostlab-dev-token-20261220' -H 'Content-Ty
 ## 4. 架构与数据流（交接给下一位 agent 的心智模型）
 
 ```text
-一个 HAP 进程（com.hm.hsrguide「三月七小助手」）
+一个 HAP 进程（com.littlezhuxzz.march7thassistant「三月七小助手」）
 ├─ ArkUI 页面（entry/src/main/ets/pages/Index.ets）
 │    ├─ Web 组件：官方云游戏页（全屏，桌面 Windows Chrome UA）
 │    ├─ 悬浮条 + 任务/日志面板（轮询 17892）
@@ -202,7 +202,7 @@ python3 scripts/verify-hap.py
 # 4) 安装/启动
 HDC="/storage/Users/currentUser/.harmonybrew/bin/hdc -t 127.0.0.1:45037"
 $HDC install -r entry/build/default/outputs/default/entry-default-signed.hap
-$HDC shell 'aa start -a EntryAbility -b com.hm.hsrguide'
+$HDC shell 'aa start -a EntryAbility -b com.littlezhuxzz.march7thassistant'
 ```
 
 - 当前环境的 `devecocli` 必须用上面的 npm 版本（`/storage/Users/currentUser/npm/bin/devecocli`）并设置 `COMMAND_LINE_TOOL_PATH`；直接 `devecocli`（harmonybrew 1.3.1-stable）会报找不到 DevEco Studio。
@@ -311,11 +311,9 @@ $HDC shell 'aa start -a EntryAbility -b com.hm.hsrguide'
 
 当前签名：
 
-- `build-profile.json5`（已忽略，见 `build-profile.json5.example`）引用本机 `~/.ohos/config/` 下的调试证书与 profile；`bundle-name=com.hm.hsrguide`；`device-ids` 含当前测试平板 UDID 及另一个待确认设备 UDID（已脱敏，勿提交至公开仓库）。
-- `devecocli auth status` 未登录华为开发者账号；直接生成新 bundle 签名会失败。可在需要时让用户执行 `devecocli auth login`（浏览器 OAuth）后：
-  1. `AppScope/app.json5` 改一个正式 `bundleName`（如 `com.m7a.cloudassistant`）；
-  2. `devecocli signature generate --udid <phone-udid>:phone`（或连接手机后自动检测 UDID）；
-  3. `devecocli build` 重新构建；`build-profile.json5` 的 `signingConfigs` 会被更新。
+- `build-profile.json5`（已忽略，见 `build-profile.json5.example`）已于 2026-12-22 通过 `devecocli signature generate --product default` 为 `com.littlezhuxzz.march7thassistant` 重新生成调试证书与 profile（覆盖当前连接的测试平板；UDID/团队 ID/材料路径不写入公开仓库）。
+- 平板上的旧包 `com.hm.hsrguide` 已卸载，新包 `com.littlezhuxzz.march7thassistant` 已安装并验证启动（内嵌 Python 与 ArkWeb 宿主 `/status`、`/probe` 正常）；由于包名变更导致沙箱独立，原有云游戏登录态与 `config.yaml` 不会迁移，需在新 App 内手动重新登录一次。
+- 如后续要在手机等其他设备安装调试：连接设备后重新运行 `devecocli signature generate --product default`（或使用 `--udid <phone-udid>:phone` 注册设备 UDID），再执行 `devecocli build` 与安装。
 - 若直接用当前 profile 在手机安装：连接手机 `hdc` 后先 `hdc shell bm get --udid` 核对是否与本地 profile 中的第二个 UDID 一致；如果 profile 不含该 UDID，`hdc install` 会失败（签名/profile 不含设备）。
 - 手机安装后先验证：ArkWeb 加载页面与登录、`/probe`、`/capture` 实际帧分辨率；再考虑横屏锁定、面板高度和触控；`deviceTypes` 已含 phone，`HostRuntime` 对 `window.maximize()` 失败（801）有容错。
 - 当前 `com.dshremote.app` 探针已卸载；`com.hm.hsrguide` 是最终 App，建议保留给用户继续测试，不要随意卸载。
@@ -351,8 +349,8 @@ $HDC shell 'aa start -a EntryAbility -b com.hm.hsrguide'
 
 - 是否允许消耗游戏内开拓力测试「清体力」，以及是否接受当前默认副本/队伍（或给出想刷的副本/队伍）。
 - 是否现在连接手机做适配；若当前调试 profile 不覆盖手机，是否愿意登录华为开发者账号生成新签名。
-- 是否希望把包名/应用正式命名（目前应用名「三月七小助手」，包名仍是开发用 `com.hm.hsrguide`）。
+- 包名已改为 `com.littlezhuxzz.march7thassistant`（应用名「三月七小助手」），已完成重签、构建、安装并卸载旧包 `com.hm.hsrguide`（新沙箱需在 App 内重新手动登录云游戏）。
 
 ---
 
-**交接前检查建议**：`ls dist/` 确认 HAP 存在；`hdc list targets` 看设备；`aa start -a EntryAbility -b com.hm.hsrguide` 后看 17892；若 App 已被替换/卸载请按 §5.3 重装。当前无运行中的后台任务/测试进程；测试探针 App 已卸载。
+**交接前检查建议**：`ls dist/` 确认 HAP 存在；`hdc list targets` 看设备；`aa start -a EntryAbility -b com.littlezhuxzz.march7thassistant` 后看 17892；若 App 已被替换/卸载请按 §5.3 重装。当前无运行中的后台任务/测试进程；测试探针 App 已卸载。

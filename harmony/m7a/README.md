@@ -8,6 +8,7 @@
 - **Python 控制接口已升级（28/28 单测通过）**：新增 `GET/POST /config`、`GET /catalog`、`POST /pause` `reason`、`task.error_code`、持久化进度时间戳，并已在 `AppStore.ensurePayload()` 内加入旧解包目录自愈检查（确认 `control.py` 含 `/config`）。
 - **真机验收（MatePad Edge QXS-W10 / HarmonyOS 7.0.0.130 / API 26）**：`devecocli check lint` **0 Errors / 0 Warnings**、`verify-hap.py` `OK`、`python-payload.zip` `65,662,572` 字节、HAP `244,306,629` 字节（sha256 `7ca4e3271534257b9ee4077e577978333ceb4e62456191b20130f520579a0611`）；`17891/status`（`Bridge 2026.12.1` / `document-start`）、`17892/config`（108 项 + 往返读写还原）、`17892/catalog`（6 类副本 + 107 位角色）、浅色/OLED 深色全宽页面截图、右下角透明悬浮玻璃底栏切页与详情页自动隐藏、登录覆盖层齐平渲染与零崩溃均已验证。
 - 上一版已端到端跑通 `DAILY`（78.1 秒）与 `ROUTINE safe=true`（243.2 秒）；本次重写后尚未重跑真实云游戏任务，也未验证 `POWER`（消耗开拓力）与手机 `<600vp` 窄屏 `HdsTabs`/`miniBar`。
+- **包名变更与重签安装（2026-12-22）**：已将 `AppScope/app.json5` 的 `bundleName` 从旧调试包名 `com.hm.hsrguide` 改为 `com.littlezhuxzz.march7thassistant`，重新生成调试签名并构建安装到 MatePad Edge（`devecocli check lint` **0 Errors / 0 Warnings / 1 Suggestion**、`verify-hap.py` `OK`、`python-payload.zip` `101,427,911` 字节、HAP `279,543,835` 字节、sha256 `ba45d8c5530fb19efeb1d910dc06ebcaa1c85dd2048310618116a9eb665b58bb`），确认启动后内嵌 Python 与 ArkWeb 宿主 `/status`、`/probe` 正常且无崩溃日志，并已卸载旧包 `com.hm.hsrguide`（新沙箱需在 App 内重新手动登录）。
 
 ## 目录
 
@@ -131,7 +132,7 @@ devecocli build
 python3 scripts/verify-hap.py
 # 4) 安装/启动
 hdc -t <hdc-target> install -r entry/build/default/outputs/default/entry-default-signed.hap
-hdc -t <hdc-target> shell aa start -a EntryAbility -b com.hm.hsrguide
+hdc -t <hdc-target> shell aa start -a EntryAbility -b com.littlezhuxzz.march7thassistant
 ```
 
 首次启动会解压 payload（数十 MB），随后启动内嵌 Python；UI 悬浮条会显示启动进度。安装/权限与签名注意：调试 profile 仅覆盖签入 `device-ids` 的测试设备；换手机/正式发布需使用你自己的开发者账号、正式 `bundleName` 与对应签名。
@@ -145,7 +146,7 @@ hdc -t <hdc-target> shell aa start -a EntryAbility -b com.hm.hsrguide
 
 ## 已知问题
 
-- HAP 体积约 233 MiB / 244.3 MB（`244,306,629` 字节；未 strip 的 wheel 原生库 + OCR 模型 + CPython + 品牌立绘）；可裁掉 numpy 测试、非移动 OCR 模型、重复依赖等。
+- HAP 体积约 266.6 MiB / 279.5 MB（`279,543,835` 字节；未 strip 的 wheel 原生库 + OCR 模型 + CPython + 品牌立绘）；可裁掉 numpy 测试、非移动 OCR 模型、重复依赖等。
 - 日志中出现 `i18n 缺失翻译`/英文日志，因未打包 `polib` 或预编译 `.mo`；不影响任务。
 - **hvigor 增量打包坑**：更新 `entry/libs/arm64-v8a/python-payload.zip` 后，hvigor 的 `Add incremental package command for libs` 可能沿用旧 HAP 里的 zip，导致运行旧 Python 代码；构建前应先清理 `entry/build/default/outputs` 与 `entry/build/default/intermediates/package`。
 - 当前设备 shell 无 `curl`，真机脚本排查端口时需用 `hdc fport tcp:27891 tcp:17891` / `tcp:27892 tcp:17892` 转发至宿主机。
