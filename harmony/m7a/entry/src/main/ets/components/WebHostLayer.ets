@@ -9,6 +9,11 @@ import { AppSymbols, ThemePalette } from '../model/ThemeModels';
 import { AppStore, WebOverlayMode } from '../viewmodel/AppStore';
 
 export const LIVE_CONTENT_SIDE_PAD: number = 18;
+export const HDS_TITLE_BAR_H: number = 56;
+
+export function hdsChildOffsetTop(winMgr: WindowManager): number {
+  return winMgr.topInset + HDS_TITLE_BAR_H;
+}
 
 export interface LiveLargeLayout {
   cardX: number;
@@ -212,6 +217,24 @@ function liveStatusText(store: AppStore): string {
   return '正在执行' + (store.taskName.length > 0 ? store.taskName : '任务');
 }
 
+function liveCompactStatusText(store: AppStore): string {
+  if (store.pauseActive) return '已暂停';
+  if (store.taskState === 'stopping') return '退出云游戏';
+  if (store.cloudStage === 'queue') return '正在排队';
+  if (store.taskState === 'queued') return '等待开始';
+  if (store.taskState === 'starting') return '正在准备';
+  if (store.entryState === 'game_running' || store.steps.length > 0 || store.cloudStage === 'game') {
+    return store.taskName.length > 0 ? store.taskName : '执行任务';
+  }
+  if (store.entryState === 'game_loading') return '正在进入游戏';
+  return store.taskName.length > 0 ? store.taskName : '执行任务';
+}
+
+function loginHeaderHeight(winMgr: WindowManager): number {
+  const compactLandscape = winMgr.heightVp < 500;
+  return winMgr.topInset + (compactLandscape ? 52 : 90);
+}
+
 function liveSubStatusText(store: AppStore): string {
   if (store.pauseActive) return '切走或锁屏已暂停，点按「继续」恢复';
   if (store.cloudStage === 'queue' && store.cloudProgress.length > 0) return store.cloudProgress;
@@ -260,7 +283,7 @@ export struct PersistentWebComponent {
   }
 
   private loginTopHeight(): number {
-    return this.winMgr.topInset + 90;
+    return loginHeaderHeight(this.winMgr);
   }
 
   private largeLayout(): LiveLargeLayout {
@@ -305,7 +328,8 @@ export struct PersistentWebComponent {
       return computeScaledWebTransform(s.webX, s.webY, s.webW, s.webH, 12);
     }
     if (mode === WebOverlayMode.LIVE_FULL) {
-      const slot = computeFull16x9Slot(safeW, safeH);
+      const fullH = Math.max(this.winMgr.heightVp, 240);
+      const slot = computeFull16x9Slot(safeW, fullH);
       return computeScaledWebTransform(slot[0], slot[1], slot[2], slot[3], 0);
     }
     // HIDDEN: keep a stable desktop 16:9 layout viewport so page load & probes never see a tiny box.
@@ -354,6 +378,8 @@ export struct PersistentWebComponent {
       .domStorageAccess(true)
       .databaseAccess(true)
       .onlineImageAccess(true)
+      .zoomAccess(this.store.webOverlayMode === WebOverlayMode.LOGIN)
+      .overviewModeAccess(this.store.webOverlayMode === WebOverlayMode.LOGIN)
       .mediaPlayGestureAccess(false)
       .runJavaScriptOnDocumentStart([
         { script: this.listenerScript, scriptRules: [HostConfig.SCRIPT_RULE] },
@@ -434,17 +460,19 @@ export struct WebLoginChrome {
         .height(52)
         .padding({ left: 12, right: 12 })
 
-        Text(this.store.loggedIn
-          ? '已检测到登录成功，随时可点左上角返回继续自动化任务。'
-          : '请在下方官方页面登录官服米哈游通行证，登录成功后自动返回。')
-          .fontSize(12)
-          .fontColor(this.store.loggedIn ? this.palette.success : this.palette.onSurfaceVariant)
-          .width('100%')
-          .padding({ left: 16, right: 16, bottom: 10 })
-          .maxLines(2)
+        if (this.winMgr.heightVp >= 500) {
+          Text(this.store.loggedIn
+            ? '已检测到登录成功，随时可点左上角返回继续自动化任务。'
+            : '请在下方官方页面登录官服米哈游通行证，登录成功后自动返回。')
+            .fontSize(12)
+            .fontColor(this.store.loggedIn ? this.palette.success : this.palette.onSurfaceVariant)
+            .width('100%')
+            .padding({ left: 16, right: 16, bottom: 10 })
+            .maxLines(2)
+        }
       }
       .width('100%')
-      .height(this.winMgr.topInset + 90)
+      .height(loginHeaderHeight(this.winMgr))
       .padding({ top: this.winMgr.topInset })
       .justifyContent(FlexAlign.End)
       .backgroundColor(this.palette.background)
@@ -1043,7 +1071,7 @@ export struct WebLiveChrome {
             } else {
               LoadingProgress().width(14).height(14).color(this.palette.primary)
             }
-            Text(liveStatusText(this.store))
+            Text(liveCompactStatusText(this.store))
               .fontSize(13.5)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.palette.onSurface)

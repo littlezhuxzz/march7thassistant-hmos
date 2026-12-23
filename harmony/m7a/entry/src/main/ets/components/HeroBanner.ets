@@ -1,5 +1,6 @@
 import { AppSymbols, HeroArtAssets, ThemePalette, Tone } from '../model/ThemeModels';
 import { AppStore } from '../viewmodel/AppStore';
+import { WindowManager } from '../common/WindowManager';
 import { StatusPill } from './ThemeComponents';
 
 @ComponentV2
@@ -8,6 +9,7 @@ export struct HeroBanner {
   @Param idle: boolean = false;
   @Local bounceScale: number = 1;
   private store: AppStore = AppStore.getInstance();
+  private winMgr: WindowManager = WindowManager.getInstance();
 
   private pillLabel(): string {
     const s = this.store;
@@ -174,7 +176,7 @@ export struct HeroBanner {
           }
 
           Text(this.headlineTitle())
-            .fontSize(22)
+            .fontSize(this.winMgr.isWide ? 22 : 19)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.palette.onSurface)
             .width('100%')
@@ -186,13 +188,13 @@ export struct HeroBanner {
             .width('100%')
         }
         .width('100%')
-        .padding({ left: 20, right: 132, top: 18, bottom: 18 })
+        .padding({ left: 18, right: this.winMgr.isWide ? 132 : 114, top: 18, bottom: 18 })
         .alignItems(HorizontalAlign.Start)
 
         // Right mascot illustration
         Image(this.mascotImage())
-          .width(128)
-          .height(148)
+          .width(this.winMgr.isWide ? 128 : 112)
+          .height(this.winMgr.isWide ? 148 : 136)
           .objectFit(ImageFit.Contain)
           .objectRepeat(ImageRepeat.NoRepeat)
           .margin({ right: 6, bottom: 0 })

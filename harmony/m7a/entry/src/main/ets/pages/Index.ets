@@ -9,7 +9,6 @@ import {
   hdsMaterial
 } from '@kit.UIDesignKit';
 import { AppSymbols, ThemePalette, createSheetMaterial, createTitleBarStyle } from '../model/ThemeModels';
-import { taskIdTitle } from '../model/TaskModels';
 import { WindowManager } from '../common/WindowManager';
 import { HostRuntime } from '../host/HostRuntime';
 import { AppStore, NavRouteName, NavRouteParam, WebOverlayMode } from '../viewmodel/AppStore';
@@ -248,36 +247,28 @@ struct Index {
 
   @Builder
   private compactMiniBarBuilder() {
-    Row({ space: 10 }) {
+    Stack({ alignContent: Alignment.Center }) {
       if (this.store.pauseActive) {
-        SymbolGlyph(AppSymbols.PAUSE).fontSize(16).fontColor([this.palette.warning])
+        SymbolGlyph(AppSymbols.PAUSE)
+          .fontSize(20)
+          .fontColor([this.palette.warning])
       } else {
-        LoadingProgress().width(16).height(16).color(this.palette.primary)
+        LoadingProgress()
+          .width(24)
+          .height(24)
+          .color(this.palette.primary)
       }
-      Text(this.store.pauseActive
-        ? '任务已暂停'
-        : ('运行中 · ' + (this.store.taskName.length > 0 ? this.store.taskName : taskIdTitle(this.store.homeTask))))
-        .fontSize(13)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.palette.onSurface)
-        .layoutWeight(1)
-        .maxLines(1)
-      Text(this.store.pauseActive ? '继续' : '查看')
-        .fontSize(12.5)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.palette.primary)
-        .onClick(() => {
-          if (this.store.pauseActive) {
-            this.store.resumeTask();
-          } else {
-            this.store.expandLiveToHome();
-          }
-        })
     }
     .width('100%')
     .height('100%')
-    .padding({ left: 16, right: 16 })
-    .alignItems(VerticalAlign.Center)
+    .accessibilityText(this.store.pauseActive ? '任务已暂停，点按继续' : '任务运行中，点按查看画面')
+    .onClick(() => {
+      if (this.store.pauseActive) {
+        this.store.resumeTask();
+      } else {
+        this.store.expandLiveToHome();
+      }
+    })
   }
 
   @Builder
@@ -390,6 +381,8 @@ struct Index {
       .mode(NavigationMode.Stack)
       .bindToScrollable([this.store.homeScroller, this.store.tasksScroller, this.store.settingsScroller])
       .titleBar({
+        avoidLayoutSafeArea: true,
+        enableComponentSafeArea: true,
         style: createTitleBarStyle(this.palette),
         content: {
           title: {

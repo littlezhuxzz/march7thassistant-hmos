@@ -186,17 +186,19 @@ export class WindowManager {
     }
   }
 
-  setPortraitForLogin(active: boolean): void {
+  setLandscapeForLogin(active: boolean): void {
     if (!this.isPhone || this.mainWindow === null) {
       return;
     }
     try {
-      const orient = active ? window.Orientation.PORTRAIT : window.Orientation.UNSPECIFIED;
-      this.mainWindow.setPreferredOrientation(orient).catch((err: Error) => {
-        hilog.warn(DOMAIN, TAG, 'setPortraitForLogin failed: %{public}s', err.message);
+      const target = active
+        ? window.Orientation.AUTO_ROTATION_LANDSCAPE
+        : (this.landscapeLocked ? window.Orientation.AUTO_ROTATION_LANDSCAPE : window.Orientation.UNSPECIFIED);
+      this.mainWindow.setPreferredOrientation(target).catch((err: Error) => {
+        hilog.warn(DOMAIN, TAG, 'setLandscapeForLogin failed: %{public}s', err.message);
       });
     } catch (err) {
-      hilog.warn(DOMAIN, TAG, 'setPortraitForLogin throw: %{public}s', String(err));
+      hilog.warn(DOMAIN, TAG, 'setLandscapeForLogin throw: %{public}s', String(err));
     }
   }
 }

@@ -103,6 +103,7 @@ export class HostRuntime implements HostRequestHandler {
   private controller: webview.WebviewController | null = null;
   private attached: boolean = false;
   private foreground: boolean = true;
+  private bgStopTimer: number = -1;
   private initCalled: boolean = false;
 
   private listenerScript: string = '';
@@ -285,6 +286,10 @@ export class HostRuntime implements HostRequestHandler {
   }
 
   onAppForeground(): void {
+    if (this.bgStopTimer >= 0) {
+      clearTimeout(this.bgStopTimer);
+      this.bgStopTimer = -1;
+    }
     this.foreground = true;
     HostLog.info('app', 'foreground');
     this.startServer();
@@ -293,12 +298,26 @@ export class HostRuntime implements HostRequestHandler {
   onAppBackground(): void {
     this.releaseInputsSafe();
     this.foreground = false;
-    HostLog.info('app', 'background; stopping server');
-    this.stopServer();
-    this.resolveAllPending('host_background', 'host went to background');
+    if (this.bgStopTimer >= 0) {
+      clearTimeout(this.bgStopTimer);
+    }
+    HostLog.info('app', 'background; scheduling server stop');
+    // Defer tearing down :17891 briefly so AppStore's POST /pause to :17892 lands first.
+    this.bgStopTimer = setTimeout(() => {
+      this.bgStopTimer = -1;
+      if (!this.foreground) {
+        HostLog.info('app', 'background; stopping server');
+        this.stopServer();
+        this.resolveAllPending('host_background', 'host went to background');
+      }
+    }, 180);
   }
 
   shutdown(): void {
+    if (this.bgStopTimer >= 0) {
+      clearTimeout(this.bgStopTimer);
+      this.bgStopTimer = -1;
+    }
     this.foreground = false;
     this.stopServer();
     this.resolveAllPending('host_shutdown', 'host is shutting down');

@@ -4,7 +4,7 @@ import { COMMON_WEB_ERRORS, resolveErrorInfo } from '../model/ErrorCatalog';
 import { M7AControlLog } from '../common/ControlClient';
 import { AppStore, WebOverlayMode } from '../viewmodel/AppStore';
 import { WindowManager } from '../common/WindowManager';
-import { computeLiveSmallLayout } from '../components/WebHostLayer';
+import { computeLiveSmallLayout, hdsChildOffsetTop } from '../components/WebHostLayer';
 import {
   NoticeCard,
   PanelCard,
@@ -38,9 +38,11 @@ export struct LogsView {
   }
 
   private topPadding(): number {
-    return this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL
-      ? computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop
-      : (this.winMgr.topInset + 66);
+    if (this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL) {
+      const raw = computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop;
+      return Math.max(10, raw - hdsChildOffsetTop(this.winMgr));
+    }
+    return 10;
   }
 
   private bottomPadding(): number {

@@ -38,7 +38,7 @@ STDLIB = os.environ.get(
 )
 HB = os.environ.get("HARMONYBREW", "/storage/Users/currentUser/.harmonybrew")
 HB_LIB = os.path.join(HB, "lib")
-HB_OPENSSL3 = os.path.join(HB, "Cellar", "openssl@3", "3.5.10", "lib")
+HB_OPENSSL3 = os.path.join(HB, "opt", "openssl@3", "lib")
 PY_LIB = os.path.join(os.path.dirname(STDLIB), "libpython3.12.so.1.0")
 LIBS = os.path.join(ROOT, "entry", "libs", "arm64-v8a")
 PAYLOAD = os.path.join(ROOT, "payload")
@@ -235,6 +235,30 @@ def main():
             skip_rel_paths=EXTRA_EXCLUDE_SUBDIRS,
         )
         log("extra overlay: %d files from %s" % (extra_count, extra_dir))
+    # Precompile zh_CN .po -> .mo at build time so embedded runtime needs no polib.
+    po_file = os.path.join(PAYLOAD_ROOT, "app", "repo", "assets", "locales", "zh_CN", "LC_MESSAGES", "march7th.po")
+    mo_file = os.path.join(PAYLOAD_ROOT, "app", "repo", "assets", "locales", "zh_CN", "LC_MESSAGES", "march7th.mo")
+    if os.path.isfile(po_file):
+        msgfmt = shutil.which("msgfmt") or os.path.join(HB, "bin", "msgfmt")
+        msguniq = shutil.which("msguniq") or os.path.join(HB, "bin", "msguniq")
+        if msgfmt and os.path.isfile(msgfmt):
+            compile_src = po_file
+            dedup_po = None
+            if msguniq and os.path.isfile(msguniq):
+                dedup_po = po_file + ".dedup.tmp"
+                u_res = subprocess.run([msguniq, "--use-first", "-o", dedup_po, po_file], capture_output=True, text=True, timeout=30)
+                if u_res.returncode == 0 and os.path.isfile(dedup_po):
+                    compile_src = dedup_po
+            res = subprocess.run([msgfmt, "-o", mo_file, compile_src], capture_output=True, text=True, timeout=30)
+            if dedup_po and os.path.exists(dedup_po):
+                os.remove(dedup_po)
+            if res.returncode == 0 and os.path.isfile(mo_file):
+                log("compiled locale: %s (%d KB)" % (os.path.relpath(mo_file, PAYLOAD_ROOT), os.path.getsize(mo_file) // 1024))
+            else:
+                log("WARN: msgfmt failed (%d): %s" % (res.returncode, (res.stderr or res.stdout).strip()))
+        else:
+            log("WARN: msgfmt not found; zh_CN march7th.mo not precompiled")
+
     # Always sync canonical harmony/python-bridge/m7a_bridge/ so manual copies cannot drift.
     bridge_src = os.path.join(WORKSPACE, "harmony", "python-bridge", "m7a_bridge")
     bridge_dst = os.path.join(PAYLOAD_ROOT, "app", "harmony", "python-bridge", "m7a_bridge")

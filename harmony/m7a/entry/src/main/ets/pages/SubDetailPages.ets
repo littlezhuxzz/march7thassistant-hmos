@@ -25,7 +25,7 @@ import {
   withoutTeamMember
 } from '../model/TaskModels';
 import { WindowManager } from '../common/WindowManager';
-import { computeLiveSmallLayout } from '../components/WebHostLayer';
+import { computeLiveSmallLayout, hdsChildOffsetTop } from '../components/WebHostLayer';
 import { AppStore, WebOverlayMode } from '../viewmodel/AppStore';
 import {
   CharacterAvatar,
@@ -57,9 +57,11 @@ export struct PowerPlanPage {
   }
 
   private topPadding(): number {
-    return this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL
-      ? computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop
-      : (this.winMgr.topInset + 64);
+    if (this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL) {
+      const raw = computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop;
+      return Math.max(10, raw - hdsChildOffsetTop(this.winMgr));
+    }
+    return 10;
   }
 
   private totalPowerCost(): number {
@@ -294,6 +296,8 @@ export struct PowerPlanPage {
     .titleMode(HdsNavDestinationTitleMode.MINI)
     .bindToScrollable([this.scroller])
     .titleBar({
+      avoidLayoutSafeArea: true,
+      enableComponentSafeArea: true,
       style: createTitleBarStyle(this.palette),
       content: { title: { mainTitle: '体力计划' } }
     })
@@ -317,9 +321,11 @@ export struct TeamRulesPage {
   }
 
   private topPadding(): number {
-    return this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL
-      ? computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop
-      : (this.winMgr.topInset + 64);
+    if (this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL) {
+      const raw = computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop;
+      return Math.max(10, raw - hdsChildOffsetTop(this.winMgr));
+    }
+    return 10;
   }
 
   @Builder
@@ -460,6 +466,8 @@ export struct TeamRulesPage {
     .titleMode(HdsNavDestinationTitleMode.MINI)
     .bindToScrollable([this.scroller])
     .titleBar({
+      avoidLayoutSafeArea: true,
+      enableComponentSafeArea: true,
       style: createTitleBarStyle(this.palette),
       content: { title: { mainTitle: '指定队伍规则' } }
     })
@@ -538,9 +546,11 @@ export struct TeamEditorPage {
   }
 
   private topPadding(): number {
-    return this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL
-      ? computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop
-      : (this.winMgr.topInset + 64);
+    if (this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL) {
+      const raw = computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop;
+      return Math.max(10, raw - hdsChildOffsetTop(this.winMgr));
+    }
+    return 10;
   }
 
   @Builder
@@ -716,6 +726,8 @@ export struct TeamEditorPage {
     .titleMode(HdsNavDestinationTitleMode.MINI)
     .bindToScrollable([this.scroller])
     .titleBar({
+      avoidLayoutSafeArea: true,
+      enableComponentSafeArea: true,
       style: createTitleBarStyle(this.palette),
       content: { title: { mainTitle: this.teamTitle() } }
     })
@@ -827,13 +839,13 @@ export function stationsPageBuilder() {
         left: 16,
         right: 16,
         top: AppStore.getInstance().webOverlayMode === WebOverlayMode.LIVE_SMALL
-          ? computeLiveSmallLayout(
+          ? Math.max(10, computeLiveSmallLayout(
               WindowManager.getInstance().widthVp,
               WindowManager.getInstance().topInset,
               WindowManager.getInstance().isWide,
               AppStore.getInstance().contentOffsetLeft
-            ).reservedTop
-          : (WindowManager.getInstance().topInset + 64),
+            ).reservedTop - hdsChildOffsetTop(WindowManager.getInstance()))
+          : 10,
         bottom: 24 + WindowManager.getInstance().bottomInset
       })
       .alignSelf(ItemAlign.Center)
@@ -845,6 +857,8 @@ export function stationsPageBuilder() {
   }
   .titleMode(HdsNavDestinationTitleMode.MINI)
   .titleBar({
+    avoidLayoutSafeArea: true,
+    enableComponentSafeArea: true,
     style: createTitleBarStyle(AppStore.getInstance().palette),
     content: {
       title: { mainTitle: '站点优先级' },

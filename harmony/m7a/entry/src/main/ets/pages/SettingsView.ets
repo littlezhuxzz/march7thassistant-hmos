@@ -3,7 +3,7 @@ import { CatalogItem, QUEUE_CHOICES, cloudQueueLabel } from '../model/TaskModels
 import { HostRuntime } from '../host/HostRuntime';
 import { AppStore, WebOverlayMode } from '../viewmodel/AppStore';
 import { WindowManager } from '../common/WindowManager';
-import { computeLiveSmallLayout } from '../components/WebHostLayer';
+import { computeLiveSmallLayout, hdsChildOffsetTop } from '../components/WebHostLayer';
 import {
   PanelCard,
   RowDivider,
@@ -21,9 +21,11 @@ export struct SettingsView {
   private winMgr: WindowManager = WindowManager.getInstance();
 
   private topPadding(): number {
-    return this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL
-      ? computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop
-      : (this.winMgr.topInset + 66);
+    if (this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL) {
+      const raw = computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop;
+      return Math.max(10, raw - hdsChildOffsetTop(this.winMgr));
+    }
+    return 10;
   }
 
   private bottomPadding(): number {
@@ -70,7 +72,9 @@ export struct SettingsView {
   }
 
   private ocrOptions(): string[] {
-    return ['PP-OCR NPU', '系统 OCR', 'ONNX CPU'];
+    return this.winMgr.isWide
+      ? ['PP-OCR NPU', '系统 OCR', 'ONNX CPU']
+      : ['PP-OCR', '系统 OCR', 'ONNX CPU'];
   }
 
   private ocrIndex(): number {
@@ -123,7 +127,7 @@ export struct SettingsView {
     } else if (this.store.ocrEngine === 'core_vision') {
       ocrLabel = 'Core Vision Kit（待就绪）';
     }
-    return '内嵌 CPython 3.12 + ' + ocrLabel + ' · 控制端口 17892 / 宿主端口 17891';
+    return '内嵌 CPython 3.12 + ' + ocrLabel + '\n控制端口 17892 · 宿主端口 17891';
   }
 
   build() {

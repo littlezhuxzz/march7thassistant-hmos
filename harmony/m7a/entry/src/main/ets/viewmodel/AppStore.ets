@@ -92,6 +92,8 @@ export class AppStore {
   private toastTimer: number = -1;
   private hintTimer: number = -1;
   private pauseAutoStopTimer: number = -1;
+  private backgroundedAt: number = 0;
+  private pausePending: boolean = false;
   private loginWaitingForTransition: boolean = false;
   private logoTapTimes: number[] = [];
   private logoHintUntil: number = 0;
@@ -686,9 +688,16 @@ export class AppStore {
     }
 
     if (snapshot.control !== undefined && snapshot.control !== null) {
-      this.pauseActive = snapshot.control.paused === true;
-      this.pauseReason = typeof snapshot.control.pause_reason === 'string' ? snapshot.control.pause_reason : '';
-    } else {
+      const serverPaused = snapshot.control.paused === true;
+      if (serverPaused) {
+        this.pausePending = false;
+        this.pauseActive = true;
+        this.pauseReason = typeof snapshot.control.pause_reason === 'string' ? snapshot.control.pause_reason : '';
+      } else if (!this.pausePending) {
+        this.pauseActive = false;
+        this.pauseReason = '';
+      }
+    } else if (!this.pausePending) {
       this.pauseActive = false;
       this.pauseReason = '';
     }
@@ -917,13 +926,20 @@ export class AppStore {
     if (!this.taskBusy || this.pauseActive) {
       return;
     }
+    this.pauseActive = true;
+    this.pauseReason = reason;
+    this.pausePending = true;
     HostRuntime.getInstance().releaseInputsSafe();
     try {
-      await this.client.pauseTask(reason);
-      this.pauseActive = true;
-      this.pauseReason = reason;
+      const res = await this.client.pauseTask(reason);
+      if (res.ok !== true) {
+        this.pausePending = false;
+        this.pauseActive = false;
+        this.pauseReason = '';
+      }
     } catch (err) {
-      // task may be winding down
+      // task may be winding down or engine momentarily unreachable
+      this.pausePending = false;
     }
   }
 
@@ -932,6 +948,7 @@ export class AppStore {
       return;
     }
     this.clearPauseAutoStop();
+    this.pausePending = false;
     try {
       const res = await this.client.resumeTask();
       if (res.ok === true) {
@@ -1015,18 +1032,27 @@ export class AppStore {
 
   onAppBackground(): void {
     if (this.taskBusy && !this.windingDown) {
+      this.backgroundedAt = Date.now();
       this.pauseTask('background');
       this.schedulePauseAutoStop();
     }
   }
 
   onAppForeground(): void {
+    const bgDuration = this.backgroundedAt > 0 ? (Date.now() - this.backgroundedAt) : 0;
+    const shouldAutoStop = bgDuration >= PAUSE_AUTO_STOP_MS && this.taskBusy && this.pauseActive && !this.windingDown;
     this.clearPauseAutoStop();
+    if (shouldAutoStop) {
+      this.stopTask();
+      return;
+    }
     this.pollStatus();
   }
 
   private schedulePauseAutoStop(): void {
-    this.clearPauseAutoStop();
+    if (this.pauseAutoStopTimer >= 0) {
+      clearTimeout(this.pauseAutoStopTimer);
+    }
     this.pauseAutoStopTimer = setTimeout(() => {
       this.pauseAutoStopTimer = -1;
       if (this.taskBusy && this.pauseActive) {
@@ -1036,6 +1062,7 @@ export class AppStore {
   }
 
   private clearPauseAutoStop(): void {
+    this.backgroundedAt = 0;
     if (this.pauseAutoStopTimer >= 0) {
       clearTimeout(this.pauseAutoStopTimer);
       this.pauseAutoStopTimer = -1;
@@ -1083,13 +1110,13 @@ export class AppStore {
   openWebLogin(): void {
     this.loginWaitingForTransition = false;
     this.loginOverlayOpen = true;
-    WindowManager.getInstance().setPortraitForLogin(true);
+    WindowManager.getInstance().setLandscapeForLogin(true);
   }
 
   closeWebLogin(): void {
     this.loginOverlayOpen = false;
     this.loginWaitingForTransition = false;
-    WindowManager.getInstance().setPortraitForLogin(false);
+    WindowManager.getInstance().setLandscapeForLogin(false);
     this.pollStatus();
   }
 

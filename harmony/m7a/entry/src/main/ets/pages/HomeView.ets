@@ -23,7 +23,7 @@ import {
   StepResultList
 } from '../components/ThemeComponents';
 import { HeroBanner } from '../components/HeroBanner';
-import { computeLiveLargeLayout, computeLiveSmallLayout } from '../components/WebHostLayer';
+import { computeLiveLargeLayout, computeLiveSmallLayout, hdsChildOffsetTop } from '../components/WebHostLayer';
 
 @ComponentV2
 export struct HomeView {
@@ -37,13 +37,14 @@ export struct HomeView {
   }
 
   private liveLargeReservedBottom(): number {
-    return computeLiveLargeLayout(
+    const raw = computeLiveLargeLayout(
       this.winMgr.widthVp,
       this.winMgr.heightVp,
       this.winMgr.topInset,
       this.winMgr.isWide,
       this.store.contentOffsetLeft
     ).reservedBottom;
+    return Math.max(8, raw - hdsChildOffsetTop(this.winMgr));
   }
 
   private topLivePadding(): number {
@@ -52,14 +53,15 @@ export struct HomeView {
       return 6;
     }
     if (mode === WebOverlayMode.LIVE_SMALL) {
-      return computeLiveSmallLayout(
+      const raw = computeLiveSmallLayout(
         this.winMgr.widthVp,
         this.winMgr.topInset,
         this.winMgr.isWide,
         this.store.contentOffsetLeft
       ).reservedTop;
+      return Math.max(10, raw - hdsChildOffsetTop(this.winMgr));
     }
-    return this.winMgr.topInset + 66;
+    return 10;
   }
 
   private sharesBottomRowWithTabs(): boolean {

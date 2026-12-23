@@ -72,7 +72,7 @@ import {
 } from '../model/TaskModels';
 import { fetchLatestRedemptionCodes } from '../common/RedemptionFetcher';
 import { WindowManager } from '../common/WindowManager';
-import { computeLiveSmallLayout } from '../components/WebHostLayer';
+import { computeLiveSmallLayout, hdsChildOffsetTop } from '../components/WebHostLayer';
 import { AppStore, NavRouteName, WebOverlayMode } from '../viewmodel/AppStore';
 import {
   ActionStyle,
@@ -145,9 +145,11 @@ export struct TaskDetailPage {
   }
 
   private topPadding(): number {
-    return this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL
-      ? computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop
-      : (this.winMgr.topInset + 66);
+    if (this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL) {
+      const raw = computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop;
+      return Math.max(10, raw - hdsChildOffsetTop(this.winMgr));
+    }
+    return 10;
   }
 
   private detailMenuOptions(): HdsNavigationMenuContentOptions {
@@ -2150,6 +2152,8 @@ export struct TaskDetailPage {
     .titleMode(HdsNavDestinationTitleMode.MINI)
     .bindToScrollable([this.scroller])
     .titleBar({
+      avoidLayoutSafeArea: true,
+      enableComponentSafeArea: true,
       style: createTitleBarStyle(this.palette),
       content: {
         title: {
