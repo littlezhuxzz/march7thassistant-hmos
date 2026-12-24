@@ -337,7 +337,7 @@ export struct SettingsView {
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(this.palette.onSurface)
-              Text('版本 2.0.0 · HarmonyOS 7 Spatial UI (API 26)')
+              Text('版本 2.1.0 · HarmonyOS 7 Spatial UI (API 26)')
                 .fontSize(12.5)
                 .fontColor(this.palette.onSurfaceVariant)
             }
