@@ -81,6 +81,7 @@ bool g_ready = false;
 bool g_stopRequested = false;
 bool g_initFailed = false;
 PyThreadState* g_mainTstate = nullptr;
+std::mutex g_logMu;
 int g_logFd = -1;
 std::atomic<bool> g_consoleStarted{false};
 
@@ -155,11 +156,14 @@ void writeCStatus(const std::string& state, const std::string& message) {
 
 // Mirror one line of Python console output to hilog and py-console.log.
 void mirrorConsoleLine(const std::string& line) {
-    if (g_logFd >= 0) {
-        std::string out = line;
-        if (out.empty() || out.back() != '\n') out += '\n';
-        ssize_t n = write(g_logFd, out.data(), out.size());
-        (void)n;
+    {
+        std::lock_guard<std::mutex> lk(g_logMu);
+        if (g_logFd >= 0) {
+            std::string out = line;
+            if (out.empty() || out.back() != '\n') out += '\n';
+            ssize_t n = write(g_logFd, out.data(), out.size());
+            (void)n;
+        }
     }
     size_t start = 0;
     const size_t chunk = 800;
@@ -217,6 +221,7 @@ void startConsoleCapture() {
 }
 
 void openConsoleLog(const std::string& filesDir) {
+    std::lock_guard<std::mutex> lk(g_logMu);
     if (g_logFd >= 0) return;
     g_logFd = open((filesDir + "/py-console.log").c_str(), O_CREAT | O_WRONLY | O_APPEND, 0644);
 }
@@ -555,6 +560,51 @@ napi_value GetLog(napi_env env, napi_callback_info info) {
     return makeString(env, readFileTail(filesDir + "/py-console.log", 128 * 1024));
 }
 
+std::string resolveLogFilesDir(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value argv[1] = {nullptr};
+    napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+    if (argc >= 1) {
+        std::string argDir = napiString(env, argv[0]);
+        if (!argDir.empty()) return argDir;
+    }
+    std::lock_guard<std::mutex> lk(g_mu);
+    return g_filesDir;
+}
+
+napi_value GetLogSize(napi_env env, napi_callback_info info) {
+    std::string filesDir = resolveLogFilesDir(env, info);
+    double size = 0.0;
+    if (!filesDir.empty()) {
+        std::string path = filesDir + "/py-console.log";
+        struct stat st;
+        if (stat(path.c_str(), &st) == 0 && st.st_size > 0) {
+            size = static_cast<double>(st.st_size);
+        }
+    }
+    napi_value out = nullptr;
+    napi_create_double(env, size, &out);
+    return out;
+}
+
+napi_value ClearLog(napi_env env, napi_callback_info info) {
+    std::string filesDir = resolveLogFilesDir(env, info);
+    if (filesDir.empty()) return makeResult(env, false, "filesDir is empty");
+    std::string path = filesDir + "/py-console.log";
+    std::lock_guard<std::mutex> lk(g_logMu);
+    if (g_logFd >= 0) {
+        if (ftruncate(g_logFd, 0) != 0) {
+            return makeResult(env, false, std::string("ftruncate failed: ") + std::strerror(errno));
+        }
+        lseek(g_logFd, 0, SEEK_SET);
+        return makeResult(env, true, "cleared");
+    }
+    if (truncate(path.c_str(), 0) != 0 && errno != ENOENT) {
+        return makeResult(env, false, std::string("truncate failed: ") + std::strerror(errno));
+    }
+    return makeResult(env, true, "cleared");
+}
+
 napi_value StartPython(napi_env env, napi_callback_info info) {
     size_t argc = 3;
     napi_value argv[3] = {nullptr, nullptr, nullptr};
@@ -643,6 +693,8 @@ napi_value Init(napi_env env, napi_value exports) {
         {"stopPython", nullptr, StopPython, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"getStatus", nullptr, GetStatus, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"getLog", nullptr, GetLog, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"getLogSize", nullptr, GetLogSize, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"clearLog", nullptr, ClearLog, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

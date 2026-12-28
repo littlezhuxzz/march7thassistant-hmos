@@ -20,6 +20,10 @@ export struct SettingsView {
   private store: AppStore = AppStore.getInstance();
   private winMgr: WindowManager = WindowManager.getInstance();
 
+  aboutToAppear(): void {
+    this.store.refreshConsoleLogSize();
+  }
+
   private topPadding(): number {
     if (this.store.webOverlayMode === WebOverlayMode.LIVE_SMALL) {
       const raw = computeLiveSmallLayout(this.winMgr.widthVp, this.winMgr.topInset, this.winMgr.isWide, this.store.contentOffsetLeft).reservedTop;
@@ -128,6 +132,11 @@ export struct SettingsView {
       ocrLabel = 'Core Vision Kit（待就绪）';
     }
     return '内嵌 CPython 3.12 + ' + ocrLabel + '\n控制端口 17892 · 宿主端口 17891';
+  }
+
+  private consoleLogSummary(): string {
+    return '当前 ' + AppStore.formatBytes(this.store.consoleLogBytes) +
+      ' · 仅清理底层 py-console.log（不影响「日志」页任务记录）。';
   }
 
   build() {
@@ -318,6 +327,35 @@ export struct SettingsView {
             selectedIndex: this.themeIndex(),
             palette: this.palette,
             onSelect: (idx: number) => this.selectThemeIndex(idx)
+          })
+        }
+
+        // Storage & maintenance section
+        SectionHeader({ title: '存储与维护', palette: this.palette })
+        PanelCard({ palette: this.palette, cardPadding: 0 }) {
+          SettingRow({
+            title: '清除底层控制台日志',
+            summary: this.consoleLogSummary(),
+            icon: AppSymbols.TRASH,
+            iconTone: this.store.consoleLogBytes >= 100 * 1024 * 1024 ? Tone.WARNING : Tone.NEUTRAL,
+            trailingText: this.store.consoleLogBytes > 0 ? '清除' : '已空',
+            palette: this.palette,
+            rowEnabled: true,
+            onTrailingClick: () => {
+              this.store.refreshConsoleLogSize();
+              if (this.store.consoleLogBytes <= 0) {
+                this.store.showToast('py-console.log 当前为空');
+                return;
+              }
+              this.store.requestConfirm(
+                '清除 py-console.log？',
+                '当前占用 ' + AppStore.formatBytes(this.store.consoleLogBytes) +
+                  '。清除后会立即释放空间，不影响任务配置、登录态和「日志」页记录。',
+                () => {
+                  this.store.clearConsoleLog();
+                }
+              );
+            }
           })
         }
 

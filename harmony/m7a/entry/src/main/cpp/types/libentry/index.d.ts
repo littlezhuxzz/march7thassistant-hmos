@@ -26,3 +26,9 @@ export const getStatus: () => string;
 
 /** Tail of <filesDir>/py-console.log (mirrored Python stdout/stderr). */
 export const getLog: () => string;
+
+/** Byte size of <filesDir>/py-console.log (0 if missing). */
+export const getLogSize: (filesDir?: string) => number;
+
+/** Safely truncate <filesDir>/py-console.log in place while keeping capture active. */
+export const clearLog: (filesDir?: string) => PyResult;

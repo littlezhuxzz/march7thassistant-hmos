@@ -135,6 +135,7 @@ export class AppStore {
   @Trace activeOcrEngine: string = '';
   @Trace ocrNpuDevice: string = '';
   @Trace ocrSwitching: boolean = false;
+  @Trace consoleLogBytes: number = 0;
 
   // Engine / Host / Login state
   @Trace controlOnline: boolean = false;
@@ -1086,6 +1087,9 @@ export class AppStore {
     this.currentTab = index;
     this.pathStack.clear(false);
     this.stackDepth = 0;
+    if (index === 3) {
+      this.refreshConsoleLogSize();
+    }
     if (this.tabSyncListener !== null) {
       this.tabSyncListener(index);
     }
@@ -1146,6 +1150,46 @@ export class AppStore {
     } else {
       this.showToast('已清除云·星穹铁道网页登录态');
     }
+  }
+
+  refreshConsoleLogSize(): void {
+    try {
+      this.consoleLogBytes = libentry.getLogSize(this.filesDir);
+    } catch (_error) {
+      this.consoleLogBytes = 0;
+    }
+  }
+
+  clearConsoleLog(): void {
+    try {
+      const before = this.consoleLogBytes;
+      const res = libentry.clearLog(this.filesDir);
+      this.refreshConsoleLogSize();
+      if (res.ok) {
+        const freed = before > 0 ? ('，释放 ' + AppStore.formatBytes(before)) : '';
+        this.showToast('已清除 py-console.log' + freed);
+      } else {
+        this.showToast('清除失败：' + res.message);
+      }
+    } catch (error) {
+      this.showToast('清除失败：' + m7aErrorMessage(error as BusinessError));
+    }
+  }
+
+  static formatBytes(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) {
+      return '0 B';
+    }
+    if (bytes >= 1024 * 1024 * 1024) {
+      return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    }
+    if (bytes >= 1024 * 1024) {
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+    if (bytes >= 1024) {
+      return (bytes / 1024).toFixed(1) + ' KB';
+    }
+    return Math.round(bytes).toString() + ' B';
   }
 
   setLiveFullscreen(full: boolean): void {
