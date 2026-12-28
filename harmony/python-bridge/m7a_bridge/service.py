@@ -24,7 +24,7 @@ from .state import ControlState
 
 GAME_URL = bootstrap.GAME_URL
 DEFAULT_CONTROL_PORT = 17892
-DEFAULT_SUPPORTED_TASKS = ("ROUTINE", "DAILY", "POWER", "REDEEM", "MAIN")
+DEFAULT_SUPPORTED_TASKS = ("ROUTINE", "DAILY", "POWER", "REDEEM", "MAIN", "DREAMLAND")
 STATUS_LOG_TAIL = 80
 
 TASK_ALIASES = {
@@ -42,12 +42,15 @@ TASK_ALIASES = {
     "PURE_FICTION": "PURE_FICTION",
     "APOCALYPTIC": "APOCALYPTIC",
     "UNKNOWABLE": "UNKNOWABLE",
+    "DREAMLAND": "DREAMLAND",
     "REDEMPTION_CODE": "REDEEM",
     "日常": "ROUTINE",
     "每日实训": "DAILY",
     "清体力": "POWER",
     "兑换码": "REDEEM",
     "完整运行": "MAIN",
+    "二相乐园游梦记": "DREAMLAND",
+    "游梦记": "DREAMLAND",
 }
 # Tasks where "safe" defaults to true: no fuel / reserved trailblaze power /
 # echo of war / weekly extras, so the first end-to-end tests cannot spend paid
@@ -108,6 +111,8 @@ SAFE_PRESETS: dict[str, dict[str, Any]] = {
         "asset_manager_enable": False,
     },
     "REDEEM": {},
+    # 专项任务：不消耗开拓力/燃料，也没有可覆盖的安全项。
+    "DREAMLAND": {},
 }
 
 TASK_IDLE = "idle"
@@ -166,8 +171,13 @@ def normalize_task(task: Any) -> str | None:
     return upper
 
 
-def classify_result(result: Any) -> dict[str, Any]:
-    """Map android_task.run() string results to UI-facing task states."""
+def classify_result(result: Any, handoffs: dict[str, str] | None = None) -> dict[str, Any]:
+    """Map android_task.run() string results to UI-facing task states.
+
+    ``handoffs`` is upstream's ``WEBCLOUD_HANDOFFS`` (reason -> guidance text).
+    Those results mean "stopped where only the user can continue", so they get
+    their own state instead of being reported as a failure.
+    """
     text = "" if result is None else str(result)
     mapping = {
         "success": ("succeeded", None),
@@ -180,6 +190,8 @@ def classify_result(result: Any) -> dict[str, Any]:
     if text in mapping:
         state, message = mapping[text]
         return {"state": state, "message": message or text, "result": text}
+    if handoffs and text in handoffs:
+        return {"state": "handoff", "message": str(handoffs[text]), "result": text}
     return {"state": "failed", "message": text or "runtime_error", "result": text or "runtime_error"}
 
 
@@ -885,8 +897,10 @@ class CloudService:
                 except Exception:  # noqa: BLE001
                     pass
             elapsed = time.monotonic() - started
-            outcome = classify_result(result)
+            handoffs = getattr(self.core.entry, "WEBCLOUD_HANDOFFS", None) if self.core is not None else None
+            outcome = classify_result(result, handoffs if isinstance(handoffs, dict) else None)
             error_code = None if outcome["state"] == "succeeded" else outcome["result"]
+            final_steps = bridge.finalize_steps(outcome["state"], detail=error_text or outcome["message"])
             self.state.patch("control", pause_state="running", paused=False, pause_reason=None)
             self.state.replace_task({
                 **section,
@@ -898,7 +912,7 @@ class CloudService:
                 "error_code": error_code,
                 "message": error_text or outcome["message"],
                 "summary": bridge.summary,
-                "steps": bridge.steps,
+                "steps": final_steps,
             })
             with self._lock:
                 self._active = False
@@ -923,6 +937,8 @@ class CloudService:
                 self.state.add_log("INFO", "TASK", text)
             else:
                 self.state.add_log("ERROR" if outcome["state"] == "failed" else "WARNING", "TASK", text)
+            if outcome["state"] == "handoff":
+                self.state.add_log("WARNING", "TASK", "需要你手动处理：" + outcome["message"])
         return self.state.snapshot(log_tail=0).get("task") or {}
 
     # -------------------------------------------------------------- worker loop

@@ -814,7 +814,7 @@ export struct StepResultList {
   private stepIcon(status: StepStatus): Resource {
     if (status === StepStatus.DONE) return AppSymbols.CHECK_CIRCLE;
     if (status === StepStatus.FAILED) return AppSymbols.ERROR_CIRCLE;
-    if (status === StepStatus.STOPPED) return AppSymbols.PAUSE;
+    if (status === StepStatus.STOPPED || status === StepStatus.HANDOFF) return AppSymbols.PAUSE;
     if (status === StepStatus.RUNNING) return AppSymbols.PLAY;
     if (status === StepStatus.DISABLED) return AppSymbols.MINUS;
     return AppSymbols.CLOCK;
@@ -823,7 +823,7 @@ export struct StepResultList {
   private stepColor(status: StepStatus): string {
     if (status === StepStatus.DONE) return this.palette.success;
     if (status === StepStatus.FAILED) return this.palette.error;
-    if (status === StepStatus.STOPPED) return this.palette.warning;
+    if (status === StepStatus.STOPPED || status === StepStatus.HANDOFF) return this.palette.warning;
     if (status === StepStatus.RUNNING) return this.palette.primary;
     return this.palette.outline;
   }
@@ -834,6 +834,9 @@ export struct StepResultList {
     }
     if (step.status === StepStatus.FAILED) {
       return step.detail.length > 0 ? step.detail : '没有完成，详情见日志';
+    }
+    if (step.status === StepStatus.HANDOFF) {
+      return '等你处理';
     }
     if (step.status === StepStatus.STOPPED) {
       return '已停止';

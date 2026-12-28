@@ -277,6 +277,15 @@ class Core:
         self.ocr = ocr_module.ocr
         self.game_module = game_module
         self.controller_cls = AndroidWebCloudController
+        try:
+            from .compat_patches import install_all_compat_patches
+
+            install_all_compat_patches(include_task_modules=False)
+        except Exception as exc:  # noqa: BLE001 - compat patches must never block boot
+            try:
+                self.log.warning(f"安装 HarmonyOS 兼容补丁失败：{exc}")
+            except Exception:  # noqa: BLE001
+                pass
         if os.environ.get("M7A_PERF_PATCHES", "1").strip() != "0":
             try:
                 from .perf_patches import install_all_perf_patches
@@ -435,6 +444,12 @@ class Core:
             self._factory_installed = True
         self._controller = controller
         self.game_module.cloud_game = controller
+        try:
+            from .compat_patches import install_all_compat_patches
+
+            install_all_compat_patches(include_task_modules=True)
+        except Exception:  # noqa: BLE001 - compat patches must never block task start
+            pass
 
     def reset_controller(self) -> None:
         """Drop the controller bound to this run and restore the core's previous wiring.

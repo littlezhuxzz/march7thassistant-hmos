@@ -13,7 +13,8 @@ export enum TaskId {
   FORGOTTEN_HALL = 'FORGOTTEN_HALL',
   PURE_FICTION = 'PURE_FICTION',
   APOCALYPTIC = 'APOCALYPTIC',
-  UNKNOWABLE = 'UNKNOWABLE'
+  UNKNOWABLE = 'UNKNOWABLE',
+  DREAMLAND = 'DREAMLAND'
 }
 
 export enum TaskPage {
@@ -26,6 +27,7 @@ export enum TaskPage {
   DIVERGENT = 'DIVERGENT',
   CHALLENGE = 'CHALLENGE',
   UNKNOWABLE = 'UNKNOWABLE',
+  DREAMLAND = 'DREAMLAND',
   REWARDS = 'REWARDS',
   ACTIVITY = 'ACTIVITY',
   ASSETS = 'ASSETS'
@@ -84,13 +86,15 @@ export enum StepId {
   APOCALYPTIC = 'APOCALYPTIC',
   REWARDS = 'REWARDS',
   DAILY = 'DAILY',
-  UNKNOWABLE = 'UNKNOWABLE'
+  UNKNOWABLE = 'UNKNOWABLE',
+  DREAMLAND = 'DREAMLAND'
 }
 
 export enum StepStatus {
   PENDING = 'PENDING',
   RUNNING = 'RUNNING',
   DONE = 'DONE',
+  HANDOFF = 'HANDOFF',
   FAILED = 'FAILED',
   STOPPED = 'STOPPED',
   DISABLED = 'DISABLED'
@@ -465,6 +469,7 @@ export function taskIdTitle(task: TaskId): string {
     case TaskId.PURE_FICTION: return '虚构叙事';
     case TaskId.APOCALYPTIC: return '末日幻影';
     case TaskId.UNKNOWABLE: return '模拟宇宙·不可知域';
+    case TaskId.DREAMLAND: return '二相乐园游梦记';
   }
 }
 
@@ -488,6 +493,7 @@ export function taskPageTitle(page: TaskPage): string {
     case TaskPage.DIVERGENT: return '差分宇宙';
     case TaskPage.CHALLENGE: return '逐光捡金';
     case TaskPage.UNKNOWABLE: return '模拟宇宙·不可知域';
+    case TaskPage.DREAMLAND: return '二相乐园游梦记';
     case TaskPage.REWARDS: return '领取奖励';
     case TaskPage.ACTIVITY: return '活动';
     case TaskPage.ASSETS: return '资产管理';
@@ -505,6 +511,7 @@ export function taskPageIcon(page: TaskPage): Resource {
     case TaskPage.DIVERGENT: return AppSymbols.PLANET;
     case TaskPage.CHALLENGE: return AppSymbols.TROPHY;
     case TaskPage.UNKNOWABLE: return AppSymbols.WAND;
+    case TaskPage.DREAMLAND: return AppSymbols.STAR;
     case TaskPage.REWARDS: return AppSymbols.GIFT;
     case TaskPage.ACTIVITY: return AppSymbols.SPARKLE;
     case TaskPage.ASSETS: return AppSymbols.BAG;
@@ -526,6 +533,7 @@ export function taskIdPage(task: TaskId): TaskPage {
     case TaskId.PURE_FICTION:
     case TaskId.APOCALYPTIC: return TaskPage.CHALLENGE;
     case TaskId.UNKNOWABLE: return TaskPage.UNKNOWABLE;
+    case TaskId.DREAMLAND: return TaskPage.DREAMLAND;
   }
 }
 
@@ -551,6 +559,7 @@ export function stepIdTitle(id: StepId): string {
     case StepId.REWARDS: return '领取奖励';
     case StepId.DAILY: return '每日实训';
     case StepId.UNKNOWABLE: return '模拟宇宙·不可知域';
+    case StepId.DREAMLAND: return '二相乐园游梦记';
   }
 }
 
@@ -576,6 +585,7 @@ export function stepIdOfPythonName(name: string): StepId | null {
     case '领取奖励': return StepId.REWARDS;
     case '每日实训': return StepId.DAILY;
     case '模拟宇宙·不可知域': return StepId.UNKNOWABLE;
+    case '二相乐园游梦记': return StepId.DREAMLAND;
     default: return null;
   }
 }
@@ -1730,6 +1740,7 @@ export function plannedSteps(task: TaskId, config: TaskConfig, today: number = t
   if (task === TaskId.FORGOTTEN_HALL) return [mk(StepId.FORGOTTEN_HALL, true)];
   if (task === TaskId.PURE_FICTION) return [mk(StepId.PURE_FICTION, true)];
   if (task === TaskId.APOCALYPTIC) return [mk(StepId.APOCALYPTIC, true)];
+  if (task === TaskId.DREAMLAND) return [mk(StepId.DREAMLAND, true)];
   return [mk(StepId.UNKNOWABLE, true)];
 }
 

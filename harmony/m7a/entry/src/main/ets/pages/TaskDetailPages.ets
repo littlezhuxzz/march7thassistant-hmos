@@ -129,7 +129,7 @@ export struct TaskDetailPage {
     const pages: TaskPage[] = [
       TaskPage.ROUTINE, TaskPage.MAIN, TaskPage.DAILY, TaskPage.POWER,
       TaskPage.REDEEM, TaskPage.CURRENCY_WARS, TaskPage.DIVERGENT,
-      TaskPage.CHALLENGE, TaskPage.UNKNOWABLE, TaskPage.REWARDS,
+      TaskPage.CHALLENGE, TaskPage.UNKNOWABLE, TaskPage.DREAMLAND, TaskPage.REWARDS,
       TaskPage.ACTIVITY, TaskPage.ASSETS
     ];
     for (let i = 0; i < pages.length; i++) {
@@ -214,6 +214,7 @@ export struct TaskDetailPage {
       case TaskPage.DIVERGENT: return TaskId.DIVERGENT;
       case TaskPage.CHALLENGE: return challengeModeTask(this.selectedMode);
       case TaskPage.UNKNOWABLE: return TaskId.UNKNOWABLE;
+      case TaskPage.DREAMLAND: return TaskId.DREAMLAND;
       default: return null;
     }
   }
@@ -1468,8 +1469,61 @@ export struct TaskDetailPage {
   }
 
   @Builder
+  private buildDreamlandBody() {
+    NoticeCard({ text: '自动推完 10 关剧情，打到无尽第 3 波，看完趣闻和帖子，最后领取全部奖励。', tone: Tone.NEUTRAL, palette: this.palette })
+    if (this.store.taskState === 'handoff' && this.store.taskId === 'DREAMLAND' && this.store.taskMessage.length > 0) {
+      NoticeCard({ text: this.store.taskMessage, tone: Tone.WARNING, palette: this.palette })
+    }
+
+    SectionHeader({ title: '运行前须知', palette: this.palette })
+    PanelCard({ palette: this.palette, cardPadding: 0 }) {
+      SettingRow({
+        title: '先解锁「深潜探索」里的「二维市区」',
+        palette: this.palette
+      })
+      RowDivider({ palette: this.palette })
+      SettingRow({
+        title: '打完 3-4 会停一次',
+        summary: '尾声「回旋」要自己跑图找艾莲。小助手里点不了游戏画面，请去手机游戏、电脑或云·星穹铁道 App 里跑完，再回来继续。',
+        palette: this.palette
+      })
+      RowDivider({ palette: this.palette })
+      SettingRow({
+        title: '中途停了没关系',
+        summary: '再开始会接着做，打过的关不重打。',
+        palette: this.palette
+      })
+      RowDivider({ palette: this.palette })
+      SettingRow({
+        title: '要跑比较久',
+        summary: '期间留在小助手里、别锁屏，会用掉云游戏时长。',
+        palette: this.palette
+      })
+      RowDivider({ palette: this.palette })
+      SettingRow({
+        title: '对手机性能要求比较高',
+        summary: '配置低的手机可能会遇到异常。',
+        palette: this.palette
+      })
+    }
+
+    PanelCard({ palette: this.palette, cardPadding: 0 }) {
+      SettingRow({
+        title: '剧情会自动跳过',
+        summary: '想看剧情，先用手机游戏或电脑打完 10 关，再来这里跑无尽、领奖。',
+        palette: this.palette
+      })
+    }
+
+    NoticeCard({ text: '限时活动：2027 年 2 月 1 日 03:59（北京时间）结束。', tone: Tone.NEUTRAL, palette: this.palette })
+  }
+
+  @Builder
   private buildUnknowableBody() {
     NoticeCard({ text: unknowableBrief(this.store.config), tone: Tone.NEUTRAL, palette: this.palette })
+    if (this.store.taskState === 'handoff' && this.store.taskId === 'UNKNOWABLE' && this.store.taskMessage.length > 0) {
+      NoticeCard({ text: this.store.taskMessage, tone: Tone.WARNING, palette: this.palette })
+    }
     PanelCard({ palette: this.palette, cardPadding: 0 }) {
       SettingRow({
         title: '挑战模式',
@@ -2028,6 +2082,8 @@ export struct TaskDetailPage {
               this.buildChallengeBody()
             } else if (this.resolvePage() === TaskPage.UNKNOWABLE) {
               this.buildUnknowableBody()
+            } else if (this.resolvePage() === TaskPage.DREAMLAND) {
+              this.buildDreamlandBody()
             } else if (this.resolvePage() === TaskPage.REWARDS) {
               this.buildRewardsBody()
             } else if (this.resolvePage() === TaskPage.ACTIVITY) {

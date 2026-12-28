@@ -216,9 +216,12 @@ Listens on `127.0.0.1:${M7A_CONTROL_PORT:-17892}`; tokenless unless
 ```
 
 `task.state`: `idle | queued | starting | running | stopping | succeeded |
-failed | stopped | login_required | cancelled`. `task.result` is the raw
+failed | stopped | login_required | handoff | cancelled`. `task.result` is the raw
 `android_task.run()` string (`success`, `task_failed`, `stopped`,
-`webview_not_logged_in`, `cloud_time_exhausted`, …). `steps` comes from
+`webview_not_logged_in`, `cloud_time_exhausted`, …). `handoff` means the run
+stopped where only the user can continue (upstream `WEBCLOUD_HANDOFFS`, e.g.
+`dreamland_epilogue_walk`): `task.error_code` is the reason and `task.message`
+is the guidance text. `steps` comes from
 `TaskRun.reportStep` (e.g. DAILY: `每日实训`; ROUTINE: 兑换码/清体力/每日实训/…;
 POWER: `清体力`). `progress` comes from `reportProgress` (power plan, run
 timestamps, used codes).
@@ -226,7 +229,7 @@ timestamps, used codes).
 Flow: `starting` → (`waiting_host` if host unreachable) → `waiting_login` →
 (on login) `idle` (`ready:true`) → `/start` → `queued` (state stays
 `waiting_login` if not yet logged in, or `running` directly) → `running` →
-`succeeded|failed|stopped|login_required` → back to `idle`/`waiting_login`.
+`succeeded|failed|stopped|login_required|handoff` → back to `idle`/`waiting_login`.
 
 Example:
 

@@ -155,6 +155,8 @@ def _exit_code_for_task(task: dict[str, Any]) -> int:
         return 3
     if state == "login_required" or result in ("webview_not_logged_in", "manual_action_required"):
         return 4
+    if state == "handoff":
+        return 5
     return 2
 
 

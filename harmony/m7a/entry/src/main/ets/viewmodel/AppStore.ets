@@ -742,8 +742,14 @@ export class AppStore {
           let status = StepStatus.PENDING;
           if (sst === 'started') status = StepStatus.RUNNING;
           else if (sst === 'succeeded') status = StepStatus.DONE;
+          else if (sst === 'handoff') status = StepStatus.HANDOFF;
           else if (sst === 'failed') status = StepStatus.FAILED;
           else if (sst === 'stopped') status = StepStatus.STOPPED;
+          if (!busy && status === StepStatus.RUNNING) {
+            if (st === 'handoff') status = StepStatus.HANDOFF;
+            else if (st === 'stopped' || st === 'cancelled') status = StepStatus.STOPPED;
+            else status = StepStatus.FAILED;
+          }
           if (nm.length > 0) {
             mergedMap.set(nm, new StepResult(stepIdOfPythonName(nm), nm, status, det, 0));
           }
@@ -814,6 +820,7 @@ export class AppStore {
       case 'PURE_FICTION': return taskIdTitle(TaskId.PURE_FICTION);
       case 'APOCALYPTIC': return taskIdTitle(TaskId.APOCALYPTIC);
       case 'UNKNOWABLE': return taskIdTitle(TaskId.UNKNOWABLE);
+      case 'DREAMLAND': return taskIdTitle(TaskId.DREAMLAND);
       default: return rawTask;
     }
   }

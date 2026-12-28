@@ -1,6 +1,6 @@
 # 三月七小助手 · 鸿蒙云游戏自动化（独立 HAP）
 
-基于 [moesnow/March7thAssistant](https://github.com/moesnow/March7thAssistant)（GPL-3.0，已跟进上游 `5eb2ae7` / `v2026.12.23`）的 **HarmonyOS 7（API 26）** 移植与独立客户端工程。本仓库**仅包含鸿蒙端实现与适配层**，不包含上游源码本身（构建前需自行克隆上游仓库到 `repo/`）。
+基于 [moesnow/March7thAssistant](https://github.com/moesnow/March7thAssistant)（GPL-3.0，已跟进上游 `bd4b3267` / `v2026.12.25`）的 **HarmonyOS 7（API 26）** 移植与独立客户端工程。本仓库**仅包含鸿蒙端实现与适配层**，不包含上游源码本身（构建前需自行克隆上游仓库到 `repo/`）。
 
 核心目标是在**单个独立 HAP 进程**内完成「云·星穹铁道」官方网页版（`https://sr.mihoyo.com/cloud/`）自动化：不依赖外部 Python 服务、不依赖电脑或独立浏览器标签页。
 
@@ -23,6 +23,7 @@
 - **运行时性能优化**（`harmony/python-bridge/m7a_bridge/perf_patches.py`）：不修改上游 `repo/`，运行时自动限制 OpenCV 线程数为 2、按 `(path, mtime_ns, size, flags)` 缓存模板图与掩码、对无掩码模板匹配启用 `0.5×` 金字塔粗筛 + 全分辨率 ROI 精匹配，并限制 ONNX Runtime YOLO 会话线程（`intra=2, inter=1`）。
 - **配置、翻译与控制接口**：内嵌 Python 控制接口（`127.0.0.1:17892`）支持 `GET/POST /config`（108 项 UI 设置 + 14 项进度键）、`GET /catalog`（6 类副本 + 110 位角色，含上游 4.8 新增角色与副本说明）、`POST /pause` 与 `task.error_code`；构建脚本在打包期通过 `msguniq --use-first` + `msgfmt` 预编译 `zh_CN/LC_MESSAGES/march7th.mo`（运行时无需 `polib`）；ArkWeb 宿主（`127.0.0.1:17891`）与控制接口均已启用**每次启动随机生成的会话 Token**（`HostConfig.TOKEN` / `HostConfig.CONTROL_TOKEN`，仅绑定 `127.0.0.1`）。
 - **手机端与后台稳定性适配**：手机端登录页自动切换横屏并启用单行紧凑顶栏与 `zoomAccess` / `overviewModeAccess`；修复 `LIVE_FULL` 横屏手机高度下限（精确居中 16:9）；切后台时乐观置暂停、`HostRuntime` 延迟 `180ms` 停服让 `POST /pause` 优先送达，并在回前台时按时间戳兜底校验 3 分钟自动停止超时。
+- **上游 `v2026.12.25` 同步**（`bd4b3267`，21 个提交）：云游戏运行期每 60 秒通过控制通道发送保活信号；首次启动从网页获取 UID 并配置战斗二倍速；兑换码结果补充「已使用过同类型兑换码」；新增专项任务「二相乐园游梦记」（`tools/dreamland`，含 `WEBCLOUD_HANDOFFS` 交回用户处理状态：尾声「回旋」跑图、陵寝未解锁、混沌涟漪剧情、单局时限）；`bridge.js` 合并上游 `keepPlaying` / `startGameUidFetch` / `readGameUidFetch` 并保留本地坐标映射补丁；新增 `compat_patches.py` 修复鸿蒙 `sys.platform == "linux"` 导致的 `tools.dreamland.io` 抓帧缺 `selenium` 崩溃、OCR 被动耗时补偿、无延迟大世界 HUD（如观景车厢 `Enter` / 左侧 `前往拓境探游`）、不可知域/错误截图平台判断以及 `reply_ellen_sms` 尾声任务页死循环；修复 `host_http.py` `POST /reload` 后 `ensurePageReady()` 复用旧页面 `probe` 的竞态问题；修复任务停止/失败/`handoff` 时 `TaskBridge.finalize_steps` 与 `StepResultList` 步骤状态残留「进行中」的 UI 瑕疵；`/config` 仍为 108 项设置（上游新增配置键走 `config.example.yaml` 默认值）。
 
 ---
 
@@ -61,7 +62,7 @@
 | 项目 | 设备 | 状态与关键数据 |
 |---|---|---|
 | 独立运行与冷启动 | 平板 + 手机 | 通过：内嵌 CPython 3.12 启动、无外部进程、`march7th.mo`（344 KB）预编译落盘且无 `polib` 警告；冷启动保留登录态 |
-| 上游 `v2026.12.23` 同步与单测 | 宿主 + 手机 | 通过：上游 `5eb2ae7`（110 位角色、408 项 `config.yaml` 顶层键）；`harmony/python-bridge/run_tests.sh` **48/48 通过** |
+| 上游 `v2026.12.25` 同步与单测 | 本机 + 平板 | 通过：`harmony/python-bridge/run_tests.sh` **68/68 通过**；`scripts/build-payload.py` 重建成功（payload **2,641** 文件 / zip 101.8 MB，id `ade6e36f1be93232`）；`devecocli build`（23.9s）与 `verify-hap.py` `OK`（279.9 MB）；MatePad Edge 实测打通全部 10 关并真实触发尾声「回旋」`dreamland_epilogue_walk` `handoff`（60.3s 检出并 0.13s 断开；53 分钟长跑 27,670 次本机请求、6,764 次抓帧 `P50=142.2ms`、53+ 次 `keepPlaying` 心跳零断连零崩溃）；手动跑完尾声后复测正常从观景车厢进入活动、读取限时奖励 `9/14`、阅读 3 篇帖子、完成 2 则基地趣闻并进入无尽模式（第 1 轮 1–6 波、第 2 轮 1–5 波含暂停/恢复、第 3 轮 1–3 波稳定运行）；停止态/失败态/`handoff` 步骤状态均正确收敛（不再卡在「进行中」）；二次启动 UID 检测 0.35s 正常通过 |
 | 宽屏 UI 与顶部避让 | 平板 | 通过：窗口态 2 列 Bento 首页、任务、日志、设置、`清体力` 详情页（底栏自动隐藏）、`enableComponentSafeArea` 间距协调、零崩溃 |
 | 窄屏 UI 与横屏交互 | 手机 | 通过：状态栏完全避让、顶部间距紧凑、圆形 `miniBar` 无裁切、`PP-OCR` 不截断、横屏登录页完整可缩放、`LIVE_FULL` 精确居中 16:9（`[300,0][2476,1224]`）、零崩溃 |
 | `DAILY`（每日实训） | 手机 + 平板 | 通过：手机端 **74.1 秒**（`每日实训活跃度 500/500`，38 次抓帧 `P50=145.0ms`，`mslite_hybrid` 2 次共 `0.30s`）；平板上一版 **78.1 秒** |
@@ -73,6 +74,8 @@
 | 构建与校验 | 本机 | `devecocli check lint` 0 Errors / 0 Warnings / 1 Suggestion；`verify-hap.py` `OK`（153 个原生库，签名 HAP 约 **267 MiB / 279.8 MB**） |
 
 > 注：本仓库不提交 HAP 构建产物与真机截图证据目录（`dist/`、`**/evidence/` 已被 `.gitignore` 忽略）。若发布预编译安装包，请查看仓库的 **Releases** 页面。
+>
+> 注：上表其余行是 `v2026.12.23`（v2.1.0）阶段的真机记录；`v2026.12.25`（v2.2.0）已完成兼容补丁修复、`/reload` 竞态修复、UI 步骤状态修复、HAP 重建与平板端 `DREAMLAND` 全 10 关 + 尾声 `dreamland_epilogue_walk` `handoff` + 尾声后帖子/趣闻/无尽模式实测（无尽刷满 4 星后最终领奖、「已使用过同类型兑换码」及手机端尚待复验）。
 
 ---
 
@@ -108,7 +111,7 @@
    ```bash
    git clone https://github.com/moesnow/March7thAssistant.git repo
    # 已验证提交（可选检出）：
-   # git -C repo checkout 5eb2ae7
+   # git -C repo checkout bd4b3267
    ```
 2. **HarmonyOS 工具链**：HarmonyOS 7 / API 26 SDK（Command Line Tools）、`devecocli`、`hdc` 与 `llvm-readelf`；可选安装 `gettext`（`msguniq` + `msgfmt`）用于在构建期预编译 `zh_CN/LC_MESSAGES/march7th.mo`。
 3. **签名配置**：复制模板并填入你自己的华为开发者调试/发布签名（切勿提交 `build-profile.json5`）：

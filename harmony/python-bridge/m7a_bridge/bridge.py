@@ -100,6 +100,43 @@ class TaskBridge:
         level = {"succeeded": "INFO", "started": "INFO"}.get(str(state_name), "WARNING")
         self.state.add_log(level, "STEP", text)
 
+    def finalize_steps(self, final_state: str, detail: Any = None) -> list[dict[str, Any]]:
+        """Close any steps left in ``started`` when a run exits without completing them.
+
+        Upstream ``android_task.py`` returns directly on cancel, fatal errors, and
+        ``WEBCLOUD_HANDOFFS`` without calling ``reportStep(...)``.
+        """
+        state_map = {
+            "stopped": "stopped",
+            "cancelled": "stopped",
+            "handoff": "handoff",
+            "failed": "failed",
+            "login_required": "failed",
+        }
+        closing_state = state_map.get(str(final_state))
+        with self._lock:
+            if closing_state is not None:
+                latest_by_name: dict[str, str] = {}
+                order: list[str] = []
+                for entry in self._steps:
+                    name = str(entry.get("name") or "")
+                    if not name:
+                        continue
+                    if name not in latest_by_name:
+                        order.append(name)
+                    latest_by_name[name] = str(entry.get("state") or "")
+                now_ms = int(time.time() * 1000)
+                closing_detail = None if closing_state == "stopped" else (None if detail is None else str(detail))
+                for name in order:
+                    if latest_by_name[name] == "started":
+                        self._steps.append({
+                            "name": name,
+                            "state": closing_state,
+                            "detail": closing_detail,
+                            "time_ms": now_ms,
+                        })
+            return list(self._steps)
+
     def reportSummary(self, text: Any) -> None:
         summary = str(text or "")
         with self._lock:

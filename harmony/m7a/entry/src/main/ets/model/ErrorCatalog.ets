@@ -196,6 +196,39 @@ export function resolveErrorInfo(code: string | null | undefined): ErrorInfo | n
         ErrorFix.NONE,
         Tone.WARNING
       );
+    // 停在要用户自己处理的地方，不算出错（上游 android_task.py 的 WEBCLOUD_HANDOFFS）。
+    case 'dreamland_epilogue_walk':
+      return new ErrorInfo(
+        code,
+        '尾声「回旋」要自己跑图',
+        '10 关剧情已经打完，还差尾声「回旋」。用手机游戏、电脑或云·星穹铁道 App 登录同一个账号，去「二相乐园-二维市」跟着任务找到艾莲，看完剧情再回来继续。',
+        ErrorFix.NONE,
+        Tone.WARNING
+      );
+    case 'unknowable_tomb_locked':
+      return new ErrorInfo(
+        code,
+        '「谁人的陵寝」还没解锁',
+        '先自己打完「消逝的帝国」「未来的预演」「冰冷的技术」「知识的中心」四关，小助手还不会打剧情关。解锁后再回来开始。',
+        ErrorFix.NONE,
+        Tone.WARNING
+      );
+    case 'unknowable_story_required':
+      return new ErrorInfo(
+        code,
+        '「混沌涟漪」要自己打',
+        '用手机游戏、电脑或云·星穹铁道 App 打完这段剧情和后面的对话，再回来继续。',
+        ErrorFix.NONE,
+        Tone.WARNING
+      );
+    case 'unknowable_timeout':
+      return new ErrorInfo(
+        code,
+        '到单局时限了',
+        '对局还留着，再开始会接着打。想一次打久一点，可以到「模拟宇宙·不可知域」把单局时限改长。',
+        ErrorFix.NONE,
+        Tone.WARNING
+      );
     case 'task_failed':
       return new ErrorInfo(
         code,

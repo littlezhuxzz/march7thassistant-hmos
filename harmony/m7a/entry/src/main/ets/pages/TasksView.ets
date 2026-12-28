@@ -48,7 +48,7 @@ export struct TasksView {
   }
 
   private specialPages(): TaskPage[] {
-    return [TaskPage.UNKNOWABLE];
+    return [TaskPage.UNKNOWABLE, TaskPage.DREAMLAND];
   }
 
   private pairList(pages: TaskPage[]): TaskPage[][] {
@@ -90,6 +90,8 @@ export struct TasksView {
         return '混沌回忆、虚构叙事、末日幻影';
       case TaskPage.UNKNOWABLE:
         return unknowableBrief(cfg);
+      case TaskPage.DREAMLAND:
+        return '推剧情、打无尽，做完自动领奖';
       default:
         return '';
     }

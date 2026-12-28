@@ -19,6 +19,7 @@ export struct HeroBanner {
     if (s.taskBusy) return '运行中';
     if (!s.effectiveLoggedIn) return '待登录';
     if (s.taskState === 'succeeded' || s.taskState === 'success') return '已完成';
+    if (s.taskState === 'handoff') return '等你处理';
     if (s.taskState === 'failed' || s.taskState === 'login_required' || s.taskState === 'error') return '未完成';
     if (s.taskState === 'stopped' || s.taskState === 'cancelled') return '已停止';
     if (this.idle) return '待设置';
@@ -30,6 +31,7 @@ export struct HeroBanner {
     if (!s.controlOnline || s.serviceState === 'starting') return Tone.ACTIVE;
     if (s.pauseActive || !s.effectiveLoggedIn || this.idle) return Tone.WARNING;
     if (s.taskBusy) return Tone.ACTIVE;
+    if (s.taskState === 'handoff') return Tone.WARNING;
     if (s.taskState === 'failed' || s.taskState === 'login_required' || s.taskState === 'error') return Tone.ERROR;
     if (s.taskState === 'stopped' || s.taskState === 'cancelled') return Tone.NEUTRAL;
     return Tone.SUCCESS;
@@ -56,6 +58,7 @@ export struct HeroBanner {
     if (s.taskState === 'succeeded' || s.taskState === 'success') {
       return (s.taskName.length > 0 ? s.taskName : '任务') + '已完成';
     }
+    if (s.taskState === 'handoff') return '需要你手动处理';
     if (s.taskState === 'failed' || s.taskState === 'login_required' || s.taskState === 'error') {
       return '这次没有完成';
     }
@@ -90,6 +93,9 @@ export struct HeroBanner {
     if (s.taskState === 'succeeded' || s.taskState === 'success') {
       return s.taskSummary.length > 0 ? s.taskSummary : '运行详情请查看日志。';
     }
+    if (s.taskState === 'handoff') {
+      return s.taskMessage.length > 0 ? s.taskMessage : '按下方提示处理完，再回来开始就会接着做。';
+    }
     if (s.taskState === 'failed' || s.taskState === 'login_required' || s.taskState === 'error') {
       return '请查看下方提示或日志，确认原因后再试。';
     }
@@ -116,6 +122,9 @@ export struct HeroBanner {
     }
     if (s.taskState === 'succeeded' || s.taskState === 'success') {
       return HeroArtAssets.chibiWave(ev);
+    }
+    if (s.taskState === 'handoff') {
+      return HeroArtAssets.overviewOk(ev);
     }
     if (s.taskState === 'failed' || s.taskState === 'login_required' || s.taskState === 'error') {
       return HeroArtAssets.chibiLost(ev);

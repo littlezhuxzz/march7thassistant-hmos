@@ -428,6 +428,8 @@ class HttpWebHost:
         self.client = client
         self._held_modifiers: set[str] = set()
         self._closing = False
+        self._reload_prev_page_loads: int | None = None
+        self._reload_pending_until: float = 0.0
 
     # -------------------------------------------------------------- helpers
     @staticmethod
@@ -488,11 +490,27 @@ class HttpWebHost:
         if not target_url.startswith(OFFICIAL_PAGE_PREFIX):
             return self._json(self._error("invalid_argument", f"URL outside official allowlist: {target_url}"))
 
+        # After POST /reload, ArkWeb returns 200 before onPageBegin fires, so
+        # avoid reusing the dying page's cached bridge/probe response.
+        if self._reload_prev_page_loads is not None:
+            prev_loads = self._reload_prev_page_loads
+            while time.monotonic() < min(deadline, self._reload_pending_until):
+                st = self._status()
+                cur_loads = int(st.get("pageLoads") or 0) if st.get("ok") is True else prev_loads
+                if cur_loads > prev_loads or st.get("bridgeReady") is False:
+                    break
+                time.sleep(0.15)
+            self._reload_prev_page_loads = None
+            self._reload_pending_until = 0.0
+
         status = self._status()
-        raw, probe_error = self._probe(2000)
-        if raw is not None and status.get("ok") is True:
-            return self._json({"ok": True, "reused": True, "url": status.get("url") or target_url,
-                               "bridgeReady": True, "bridgeVersion": raw.get("bridgeVersion")})
+        if status.get("ok") is True and status.get("isLoading") is not True:
+            raw, probe_error = self._probe(2000)
+            if raw is not None:
+                return self._json({"ok": True, "reused": True, "url": status.get("url") or target_url,
+                                   "bridgeReady": True, "bridgeVersion": raw.get("bridgeVersion")})
+        else:
+            raw, probe_error = None, None
 
         navigated = False
         if status.get("renderAlive") is False:
@@ -526,6 +544,8 @@ class HttpWebHost:
                 if status.get("attached") is False:
                     return self._json(self._error("webview_page_not_ready", "WebView is not attached yet"))
                 return self._json(self._error("webview_render_gone", "WebView render process is gone"))
+            if status.get("ok") is True and status.get("isLoading") is True:
+                continue
             raw, probe_error = self._probe(2000)
             if raw is not None:
                 return self._json({"ok": True, "reused": navigated is False, "navigated": navigated,
@@ -548,8 +568,12 @@ class HttpWebHost:
             return self._json(self._error("invalid_argument", f"unsupported viewportMode: {target!r}"))
         # The ArkWeb host only serves the 1080p PC game view; reloading the
         # official page mirrors Kotlin's setViewportMode(loadOfficial=true).
+        prev_status = self._status()
+        prev_loads = int(prev_status.get("pageLoads") or 0) if prev_status.get("ok") is True else 0
         result = self.client.reload(timeout=8.0)
         if result.get("ok") is True:
+            self._reload_prev_page_loads = prev_loads
+            self._reload_pending_until = time.monotonic() + 5.0
             return self._json({"ok": True})
         return self._json(self._error(str(result.get("code") or "webview_page_not_ready"),
                                       result.get("message") or result.get("error")))
